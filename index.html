@@ -797,8 +797,18 @@
   <!-- ===================================================================== -->
   <div id="detail-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
     <div class="glass-panel rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-white/15 animate-modal-in relative">
-      <!-- Top-Right Action Icons: Edit, Delete (Trash Bin), Close -->
+      <!-- Top-Right Action Icons: Copy Link, Edit, Delete (Trash Bin), Close -->
       <div class="absolute top-4 right-4 z-10 flex items-center gap-2">
+        <button
+          id="detail-share-btn"
+          type="button"
+          aria-label="Copy Review Link"
+          title="Copy Direct Link to Review"
+          class="px-3 h-9 rounded-full bg-amber-500/20 hover:bg-amber-500 border border-amber-400/30 text-amber-300 hover:text-black flex items-center gap-1.5 text-xs font-bold transition cursor-pointer"
+        >
+          <span>🔗</span>
+          <span class="hidden sm:inline">Copy Link</span>
+        </button>
         <button
           id="detail-edit-btn"
           type="button"
@@ -1557,6 +1567,7 @@
             isCloudConnected = true;
             updateSyncStatusUI();
             renderAll();
+            if (!activeDetailMovieId) openSharedReviewFromUrl();
           },
           (err) => {
             console.warn("Firestore listener error, staying on local data:", err);
@@ -1958,10 +1969,19 @@
                   <strong class="font-semibold">Recommended For:</strong> ${escapeHtml(m.audience)}
                 </p>
 
-                <div class="pt-2">
+                <div class="pt-2 flex flex-wrap items-center justify-center md:justify-start gap-2.5">
                   <span class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/15 group-hover:bg-amber-500 group-hover:text-black text-amber-300 text-xs font-semibold transition">
                     Click for Full Pros, Cons &amp; Verdict →
                   </span>
+                  <button
+                    type="button"
+                    data-copy-movie-id="${escapeHtml(m.id)}"
+                    title="Copy Direct Link to Review"
+                    class="copy-review-link-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-amber-500 border border-white/15 hover:border-amber-400 text-gray-200 hover:text-black text-xs font-semibold transition cursor-pointer"
+                  >
+                    <span>🔗</span>
+                    <span>Copy Link</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -2035,6 +2055,15 @@
                       loading="lazy"
                       class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                     />
+                    <button
+                      type="button"
+                      data-copy-movie-id="${escapeHtml(m.id)}"
+                      aria-label="Copy Review Link"
+                      title="Copy Direct Link to Review"
+                      class="copy-review-link-btn absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/75 hover:bg-amber-500 backdrop-blur-md text-amber-300 hover:text-black text-[10px] sm:text-xs font-bold border border-white/15 transition cursor-pointer"
+                    >
+                      🔗
+                    </button>
                     <div class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-amber-300 text-xs font-bold border border-white/10">
                       ${m.rating}★
                     </div>
@@ -2127,6 +2156,15 @@
                 <div class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-purple-600/85 text-white text-[10px] font-bold">
                   Unwatched Bucket List
                 </div>
+                <button
+                  type="button"
+                  data-copy-movie-id="${escapeHtml(m.id)}"
+                  aria-label="Copy Review Link"
+                  title="Copy Direct Link to Review"
+                  class="copy-review-link-btn absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/80 hover:bg-amber-500 backdrop-blur-md text-amber-300 hover:text-black text-[10px] font-bold border border-white/15 transition cursor-pointer"
+                >
+                  🔗 Copy Link
+                </button>
               </div>
               <div class="p-3 pb-1">
                 <h4 class="text-xs sm:text-sm font-bold text-white group-hover:text-purple-300 line-clamp-1">
@@ -2276,6 +2314,15 @@
                 } font-semibold">
                   ${unwatchedBucket ? "Bucket List (Unwatched)" : escapeHtml(m.whereToWatch)}
                 </div>
+                <button
+                  type="button"
+                  data-copy-movie-id="${escapeHtml(m.id)}"
+                  aria-label="Copy Review Link"
+                  title="Copy Direct Link to Review"
+                  class="copy-review-link-btn absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/80 hover:bg-amber-500 backdrop-blur-md text-amber-300 hover:text-black text-[10px] font-bold border border-white/15 transition cursor-pointer"
+                >
+                  🔗
+                </button>
               </div>
               <div class="p-3 pb-1">
                 <h4 class="text-xs sm:text-sm font-bold text-white group-hover:text-amber-300 line-clamp-1">${escapeHtml(m.name)}</h4>
@@ -2348,11 +2395,61 @@
      * 9. DETAILED REVIEW POPUP MODAL
      * =========================================================================
      */
+    async function copyReviewLinkById(movieId) {
+      if (!movieId) return;
+      const movie = movies.find((m) => m.id === movieId);
+      const url = new URL(window.location.href);
+      url.searchParams.set("review", movieId);
+      const shareUrl = url.toString();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(shareUrl);
+        } else {
+          const temp = document.createElement("input");
+          temp.value = shareUrl;
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand("copy");
+          document.body.removeChild(temp);
+        }
+        showToast(`Copied link for "${movie ? movie.name : "Review"}"!`, "🔗");
+      } catch (err) {
+        showToast("Could not copy link automatically.", "!");
+      }
+    }
+
+    function setReviewUrlParam(movieId) {
+      try {
+        const url = new URL(window.location.href);
+        if (movieId) {
+          url.searchParams.set("review", movieId);
+        } else {
+          url.searchParams.delete("review");
+        }
+        window.history.replaceState({}, "", url.toString());
+      } catch (e) {}
+    }
+
+    function openSharedReviewFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const sharedId = params.get("review");
+        if (!sharedId) return false;
+        const found = movies.find((m) => m.id === sharedId);
+        if (found) {
+          openDetailModal(found.id);
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
     function openDetailModal(movieId) {
       stopReviewAudio();
       const movie = movies.find((m) => m.id === movieId);
       if (!movie) return;
       activeDetailMovieId = movie.id;
+      setReviewUrlParam(movie.id);
 
       const body = document.getElementById("detail-modal-body");
       let watchBadgeHtml = `<span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-xs font-semibold">Watched in Theatres</span>`;
@@ -2837,6 +2934,7 @@
       loadLocalMovies();
       updateSyncStatusUI();
       renderAll();
+      openSharedReviewFromUrl();
 
       tryConnectFirebase();
 
@@ -2878,8 +2976,14 @@
         }
       });
 
-      // Delegated Click Handler: Vote Button vs Movie Detail Card
+      // Delegated Click Handler: Copy Link vs Vote Button vs Movie Detail Card
       document.body.addEventListener("click", (e) => {
+        const copyBtn = e.target.closest(".copy-review-link-btn");
+        if (copyBtn) {
+          e.stopPropagation();
+          copyReviewLinkById(copyBtn.dataset.copyMovieId);
+          return;
+        }
         const voteBtn = e.target.closest(".vote-suggestion-btn");
         if (voteBtn) {
           e.stopPropagation();
@@ -3547,21 +3651,28 @@
         openAuthModal("remove", targetId);
       });
 
-      // Modal Close Buttons
-      document.getElementById("close-detail-modal").addEventListener("click", () => {
-        stopReviewAudio();
-        document.getElementById("detail-modal").classList.add("hidden");
+      // Copy Direct Review Link Button
+      document.getElementById("detail-share-btn").addEventListener("click", () => {
+        copyReviewLinkById(activeDetailMovieId);
       });
+
+      function closeDetailModalPopup() {
+        stopReviewAudio();
+        activeDetailMovieId = null;
+        setReviewUrlParam(null);
+        document.getElementById("detail-modal").classList.add("hidden");
+      }
+
+      // Modal Close Buttons
+      document.getElementById("close-detail-modal").addEventListener("click", closeDetailModalPopup);
       document.getElementById("detail-modal").addEventListener("click", (e) => {
         if (e.target.id === "detail-modal") {
-          stopReviewAudio();
-          document.getElementById("detail-modal").classList.add("hidden");
+          closeDetailModalPopup();
         }
       });
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && !document.getElementById("detail-modal").classList.contains("hidden")) {
-          stopReviewAudio();
-          document.getElementById("detail-modal").classList.add("hidden");
+          closeDetailModalPopup();
         }
       });
       document.getElementById("close-auth-modal").addEventListener("click", () => {
