@@ -1334,6 +1334,7 @@
     };
 
     const LOCAL_STORAGE_KEY = "mahesh_movie_world_reviews_v3";
+    const LOCAL_INITIALIZED_KEY = "mahesh_movie_world_initialized_v3";
     const SUGGESTIONS_LOG_KEY = "mahesh_movie_world_suggestions_log_v1";
     const THEATRE_LOG_KEY = "mahesh_movie_world_theatre_log_v1";
 
@@ -1760,20 +1761,12 @@
         theatreLogColRef = fsMod.collection(firestoreDb, "theatre_history_log");
         firestoreApi = fsMod;
 
-        const initialSnap = await fsMod.getDocs(firestoreColRef);
-        if (initialSnap.empty) {
-          const seed = createSeedMovies();
-          for (const item of seed) {
-            const { id: _unused, ...payload } = item;
-            await fsMod.addDoc(firestoreColRef, payload);
-          }
-        }
-
         const q = fsMod.query(firestoreColRef, fsMod.orderBy("addedAt", "desc"));
         fsMod.onSnapshot(
           q,
           (snapshot) => {
             movies = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+            saveLocalMovies();
             isCloudConnected = true;
             updateSyncStatusUI();
             renderAll();
@@ -1987,18 +1980,19 @@
     function loadLocalMovies() {
       try {
         const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-        if (raw) {
+        if (raw !== null) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
+          if (Array.isArray(parsed)) {
             movies = parsed;
+            localStorage.setItem(LOCAL_INITIALIZED_KEY, "true");
             loadTrackingLogs();
             return;
           }
         }
       } catch (err) {
-        console.warn("LocalStorage read failed, using in-memory seed:", err);
+        console.warn("LocalStorage read failed, starting with empty list:", err);
       }
-      movies = createSeedMovies();
+      movies = [];
       saveLocalMovies();
       loadTrackingLogs();
     }
@@ -2006,6 +2000,7 @@
     function saveLocalMovies() {
       try {
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(movies));
+        localStorage.setItem(LOCAL_INITIALIZED_KEY, "true");
       } catch (err) {
         showToast("Browser storage limit reached; keeping changes in current session.", "!");
       }
@@ -3272,6 +3267,8 @@
               const { id: _unused, ...payload } = item;
               await firestoreApi.addDoc(firestoreColRef, payload);
             }
+            movies = seed;
+            saveLocalMovies();
             document.getElementById("restore-confirm-modal").classList.add("hidden");
             showToast("Cloud sample catalog restored!");
             return;
