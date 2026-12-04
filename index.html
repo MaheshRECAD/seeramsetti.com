@@ -1334,7 +1334,6 @@
     };
 
     const LOCAL_STORAGE_KEY = "mahesh_movie_world_reviews_v3";
-    const LOCAL_INITIALIZED_KEY = "mahesh_movie_world_initialized_v3";
     const SUGGESTIONS_LOG_KEY = "mahesh_movie_world_suggestions_log_v1";
     const THEATRE_LOG_KEY = "mahesh_movie_world_theatre_log_v1";
 
@@ -1482,218 +1481,7 @@
      * =========================================================================
      */
     function createSeedMovies() {
-      const now = Date.now();
-      let seq = 0;
-      const makeItem = (name, language, year, genre, rating, whereToWatch, watchDetail, pros, cons, audience, extra = {}) => {
-        seq += 1;
-        return {
-          id: `seed-${seq}`,
-          name,
-          language,
-          year,
-          genre,
-          rating,
-          whereToWatch,
-          watchDetail,
-          pros,
-          cons,
-          audience,
-          votes: whereToWatch === "BucketList" ? (extra.votes ?? 1) : 0,
-          suggestedBy: extra.suggestedBy || "",
-          poster: generateCinematicPoster(name, genre, year, seq),
-          addedAt: now - seq * 60000
-        };
-      };
-
-      const theatreList = [
-        makeItem(
-          "Kalki 2898 AD",
-          "Telugu",
-          2024,
-          "Sci-Fi / Mythology",
-          5,
-          "Theatres",
-          "IMAX 3D Theatrical",
-          "Grand futuristic world-building, breathtaking Mahabharata sequences, thunderous background score.",
-          "First half takes time to establish characters and comedic side-tracks.",
-          "Fans of epic Indian mythology, sci-fi spectacles, and big-screen IMAX action."
-        ),
-        makeItem(
-          "Dune: Part Two",
-          "English",
-          2024,
-          "Sci-Fi / Adventure",
-          5,
-          "Theatres",
-          "IMAX Laser",
-          "Hypnotic cinematography, Hans Zimmer's seismic score, unforgettable sandworm riding sequence.",
-          "Dense political lore requires remembering Part One closely.",
-          "Sci-fi purists, Denis Villeneuve admirers, and theatrical sound enthusiasts."
-        ),
-        makeItem(
-          "Pushpa 2: The Rule",
-          "Telugu",
-          2024,
-          "Action / Drama",
-          4,
-          "Theatres",
-          "Dolby Atmos Screen",
-          "Allu Arjun's magnetic screen presence, high-voltage Jathara sequence, mass elevation moments.",
-          "Runtime crosses three hours with a few stretched subplots.",
-          "Mass commercial cinema lovers and fans of high-energy character dramas."
-        ),
-        makeItem(
-          "Oppenheimer",
-          "English",
-          2023,
-          "Biography / Thriller",
-          5,
-          "Theatres",
-          "70mm IMAX",
-          "Razor-sharp editing, Cillian Murphy & RDJ powerhouse acting, nerve-wracking Trinity test.",
-          "Dialogue-heavy courtroom stretches demand full concentration.",
-          "History buffs, Christopher Nolan fans, and serious drama viewers."
-        ),
-        makeItem(
-          "Salaar: Part 1 – Ceasefire",
-          "Telugu",
-          2023,
-          "Action / Thriller",
-          4,
-          "Theatres",
-          "4K Laser Screen",
-          "Dark gritty Khansaar lore, intense friendship arc, explosive interval and climax blocks.",
-          "Slow-burn setup during the opening 40 minutes.",
-          "Action lovers who enjoy world-building and intense hero elevations."
-        ),
-        makeItem(
-          "Manjummel Boys",
-          "Malayalam",
-          2024,
-          "Survival / Thriller",
-          5,
-          "Theatres",
-          "Multiplex Theatrical",
-          "Claustrophobic tension, authentic friendship chemistry, goosebump-inducing Kanmani Anbodu callback.",
-          "Minimalist setup before the cave incident begins.",
-          "Everyone—especially friend groups and fans of true-story survival thrillers."
-        )
-      ];
-
-      const ottSeedData = [
-        ["Panchayat (Season 3)", "Hindi", 2024, "Comedy / Drama", 5, "Prime Video"],
-        ["The Family Man", "Hindi", 2021, "Spy / Thriller", 5, "Prime Video"],
-        ["Farzi", "Hindi", 2023, "Crime / Thriller", 4, "Prime Video"],
-        ["Mirzapur", "Hindi", 2020, "Crime / Action", 4, "Prime Video"],
-        ["Scam 1992", "Hindi", 2020, "Biography / Drama", 5, "SonyLIV"],
-        ["Rocket Boys", "Hindi", 2022, "History / Drama", 5, "SonyLIV"],
-        ["Gullak (Season 4)", "Hindi", 2024, "Family / Comedy", 5, "SonyLIV"],
-        ["Asur", "Hindi", 2023, "Mythology / Thriller", 4, "JioCinema"],
-        ["Paatal Lok", "Hindi", 2020, "Crime / Noir", 5, "Prime Video"],
-        ["Sacred Games", "Hindi", 2019, "Crime / Thriller", 4, "Netflix"],
-        ["Maharaja", "Tamil", 2024, "Mystery / Thriller", 5, "Netflix"],
-        ["Lucky Baskhar", "Telugu", 2024, "Crime / Drama", 5, "Netflix"],
-        ["Aavesham", "Malayalam", 2024, "Action / Comedy", 5, "Prime Video"],
-        ["Premalu", "Malayalam", 2024, "Rom-Com", 4, "Disney+ Hotstar"],
-        ["Hi Nanna", "Telugu", 2023, "Romance / Drama", 5, "Netflix"],
-        ["Sita Ramam", "Telugu", 2022, "Romance / Period", 5, "Prime Video"],
-        ["Kantara", "Kannada", 2022, "Folklore / Action", 5, "Prime Video"],
-        ["Vikram", "Tamil", 2022, "Action / Thriller", 5, "Disney+ Hotstar"],
-        ["Jailer", "Tamil", 2023, "Action / Comedy", 4, "Prime Video"],
-        ["12th Fail", "Hindi", 2023, "Biography / Drama", 5, "Disney+ Hotstar"],
-        ["Laapataa Ladies", "Hindi", 2024, "Comedy / Drama", 5, "Netflix"],
-        ["Stranger Things", "English", 2022, "Sci-Fi / Horror", 5, "Netflix"],
-        ["Dark", "German", 2020, "Sci-Fi / Mystery", 5, "Netflix"],
-        ["Severance", "English", 2022, "Sci-Fi / Thriller", 5, "Apple TV+"],
-        ["The Boys", "English", 2024, "Superhero / Satire", 4, "Prime Video"],
-        ["Shogun", "Japanese", 2024, "Historical / Drama", 5, "Disney+ Hotstar"],
-        ["Fallout", "English", 2024, "Post-Apocalyptic", 4, "Prime Video"],
-        ["3 Body Problem", "English", 2024, "Sci-Fi / Mystery", 4, "Netflix"]
-      ];
-
-      const ottList = ottSeedData.map(([name, lang, yr, genre, rating, platform]) =>
-        makeItem(
-          name,
-          lang,
-          yr,
-          genre,
-          rating,
-          "OTT",
-          platform,
-          "Engaging storytelling, strong ensemble cast, crisp pacing tailored for binge-watching.",
-          "Leaves you eagerly waiting for the next installment.",
-          `OTT binge-watchers and ${genre.toLowerCase()} fans streaming on ${platform}.`
-        )
-      );
-
-      const downloadSeedData = [
-        ["Inception", "English", 2010, "Sci-Fi / Heist", 5, "https://archive.example.org/inception-4k"],
-        ["Interstellar", "English", 2014, "Sci-Fi / Drama", 5, "https://archive.example.org/interstellar-imax"],
-        ["The Dark Knight", "English", 2008, "Action / Crime", 5, "https://archive.example.org/dark-knight"],
-        ["Parasite", "Korean", 2019, "Thriller / Satire", 5, "https://archive.example.org/parasite-1080p"],
-        ["Whiplash", "English", 2014, "Music / Drama", 5, "https://archive.example.org/whiplash"],
-        ["The Prestige", "English", 2006, "Mystery / Sci-Fi", 5, "https://archive.example.org/prestige"],
-        ["Shutter Island", "English", 2010, "Psychological Thriller", 4, "https://archive.example.org/shutter-island"],
-        ["Memento", "English", 2000, "Neo-Noir / Thriller", 5, "https://archive.example.org/memento"],
-        ["Mad Max: Fury Road", "English", 2015, "Action / Sci-Fi", 5, "https://archive.example.org/fury-road"],
-        ["Blade Runner 2049", "English", 2017, "Sci-Fi / Noir", 5, "https://archive.example.org/br2049"],
-        ["Arrival", "English", 2016, "Sci-Fi / Drama", 5, "https://archive.example.org/arrival"],
-        ["Prisoners", "English", 2013, "Crime / Thriller", 5, "https://archive.example.org/prisoners"],
-        ["Gone Girl", "English", 2014, "Mystery / Thriller", 4, "https://archive.example.org/gone-girl"],
-        ["Se7en", "English", 1995, "Crime / Mystery", 5, "https://archive.example.org/se7en"],
-        ["Fight Club", "English", 1999, "Psychological Drama", 5, "https://archive.example.org/fight-club"],
-        ["The Shawshank Redemption", "English", 1994, "Drama", 5, "https://archive.example.org/shawshank"],
-        ["The Godfather", "English", 1972, "Crime / Drama", 5, "https://archive.example.org/godfather"],
-        ["Pulp Fiction", "English", 1994, "Crime / Dark Comedy", 5, "https://archive.example.org/pulp-fiction"],
-        ["Oldboy", "Korean", 2003, "Action / Mystery", 5, "https://archive.example.org/oldboy"],
-        ["Memories of Murder", "Korean", 2003, "Crime / Drama", 5, "https://archive.example.org/memories"],
-        ["Train to Busan", "Korean", 2016, "Action / Horror", 4, "https://archive.example.org/train-busan"],
-        ["Your Name", "Japanese", 2016, "Anime / Romance", 5, "https://archive.example.org/your-name"],
-        ["Spirited Away", "Japanese", 2001, "Anime / Fantasy", 5, "https://archive.example.org/spirited-away"],
-        ["Ratsasan", "Tamil", 2018, "Crime / Thriller", 5, "https://archive.example.org/ratsasan"],
-        ["Kaithi", "Tamil", 2019, "Action / Thriller", 5, "https://archive.example.org/kaithi"],
-        ["C/o Kancharapalem", "Telugu", 2018, "Anthology / Drama", 5, "https://archive.example.org/kancharapalem"],
-        ["Eega", "Telugu", 2012, "Fantasy / Action", 5, "https://archive.example.org/eega"]
-      ];
-
-      const downloadedList = downloadSeedData.map(([name, lang, yr, genre, rating, link]) =>
-        makeItem(
-          name,
-          lang,
-          yr,
-          genre,
-          rating,
-          "Downloaded",
-          link,
-          "Timeless rewatch value, razor-sharp direction, unforgettable climax payoff.",
-          "Best experienced uninterrupted with good headphones or home audio.",
-          "Cinephiles building an offline personal classic collection."
-        )
-      );
-
-      const bucketSeedData = [
-        ["Dune: Prophecy", "English", 2024, "Sci-Fi / Drama", 5, "Suggested by Arjun", 3, "Arjun"],
-        ["Past Lives", "English", 2023, "Romance / Drama", 5, "Suggested by Divya", 2, "Divya"],
-        ["Kumbalangi Nights", "Malayalam", 2019, "Drama / Comedy", 5, "Suggested by Karthik", 4, "Karthik"]
-      ];
-
-      const bucketList = bucketSeedData.map(([name, lang, yr, genre, rating, detail, votes, suggestedBy]) =>
-        makeItem(
-          name,
-          lang,
-          yr,
-          genre,
-          rating,
-          "BucketList",
-          detail,
-          `Queued in Bucket List (${votes} votes) — recommended for a great watch.`,
-          "Not watched by Mahesh yet.",
-          `Recommended for ${genre.toLowerCase()} fans.`,
-          { votes, suggestedBy }
-        )
-      );
-
-      return [...theatreList, ...ottList, ...downloadedList, ...bucketList];
+      return [];
     }
 
     /**
@@ -1766,7 +1554,6 @@
           q,
           (snapshot) => {
             movies = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-            saveLocalMovies();
             isCloudConnected = true;
             updateSyncStatusUI();
             renderAll();
@@ -1980,17 +1767,16 @@
     function loadLocalMovies() {
       try {
         const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-        if (raw !== null) {
+        if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
+          if (Array.isArray(parsed) && parsed.length > 0) {
             movies = parsed;
-            localStorage.setItem(LOCAL_INITIALIZED_KEY, "true");
             loadTrackingLogs();
             return;
           }
         }
       } catch (err) {
-        console.warn("LocalStorage read failed, starting with empty list:", err);
+        console.warn("LocalStorage read failed, using in-memory seed:", err);
       }
       movies = [];
       saveLocalMovies();
@@ -2000,7 +1786,6 @@
     function saveLocalMovies() {
       try {
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(movies));
-        localStorage.setItem(LOCAL_INITIALIZED_KEY, "true");
       } catch (err) {
         showToast("Browser storage limit reached; keeping changes in current session.", "!");
       }
@@ -2129,7 +1914,7 @@
       if (theatreMovies.length === 0) {
         track.innerHTML = `
           <div class="theatre-slide glass-panel rounded-3xl p-10 text-center text-gray-400">
-            No movies in the "Watched in Theatres" category yet. Use the top-right menu → Add Review to add one!
+            No movies in "Watched in Theatres" yet.
           </div>`;
         dotsContainer.innerHTML = "";
         counter.textContent = "0 / 0";
@@ -2219,7 +2004,7 @@
       if (list.length === 0) {
         track.innerHTML = `
           <div class="w-full glass-panel rounded-2xl p-8 text-center text-sm text-gray-400">
-            No items found in ${escapeHtml(categoryName)}.
+            No reviews in ${escapeHtml(categoryName)} yet.
           </div>`;
         indicator.textContent = "0 / 0";
         if (dotsContainer) dotsContainer.innerHTML = "";
@@ -3267,8 +3052,6 @@
               const { id: _unused, ...payload } = item;
               await firestoreApi.addDoc(firestoreColRef, payload);
             }
-            movies = seed;
-            saveLocalMovies();
             document.getElementById("restore-confirm-modal").classList.add("hidden");
             showToast("Cloud sample catalog restored!");
             return;
