@@ -1371,6 +1371,14 @@
       adminAuth: {
         userIdHash: "3c44c3e1b8b7844786724ac776d3d90ee7eac452bdbcb44495b77dec2ef73cfe",
         passwordHash: "372f7e2fd2d01ce2a1d71dc072acbba4c6fd25a1087cd7f153f4ec0ce37e1ede"
+      },
+      emailNotification: {
+        enabled: true,
+        recipientEmail: "maheshseeramsetti@gmail.com",
+        // Option A (Recommended - Zero setup): Get a free Access Key at https://web3forms.com for maheshseeramsetti@gmail.com
+        web3formsAccessKey: "YOUR_WEB3FORMS_ACCESS_KEY",
+        // Option B (Fallback - Works out-of-the-box via FormSubmit AJAX once activated on first submission)
+        useFormSubmitFallback: true
       }
     };
 
@@ -1812,6 +1820,84 @@
         }
         theatreHistoryLog[idx].currentStatus = updatedStatus;
         saveTheatreLog();
+      }
+    }
+
+
+    async function sendSuggestionEmailNotification(details) {
+      const cfg = CLOUD_CONFIG.emailNotification || {};
+      if (!cfg.enabled || !cfg.recipientEmail) return;
+
+      const isVote = details.type === "vote";
+      const subject = isVote
+        ? `New Vote for Bucket List Movie: ${details.movieName}`
+        : `New Movie Suggestion: ${details.movieName} (${details.year})`;
+
+      const messageBody = [
+        isVote ? "Someone voted for a movie in your Bucket List!" : "Someone suggested a new movie on Mahesh's Movie World!",
+        "",
+        `Movie / Web-Series: ${details.movieName}`,
+        `Language: ${details.language || "-"}`,
+        `Release Year: ${details.year || "-"}`,
+        `Genre: ${details.genre || "-"}`,
+        isVote ? `Total Votes Now: ${details.votes}` : `Suggestor Rating: ${details.rating}/5 Stars`,
+        `Suggested By: ${details.suggestorName}`,
+        `Contact: ${details.suggestorContact}`,
+        `Submitted At: ${details.submittedAt}`
+      ].join("\n");
+
+      const hasWeb3Key =
+        typeof cfg.web3formsAccessKey === "string" &&
+        cfg.web3formsAccessKey.trim() !== "" &&
+        !cfg.web3formsAccessKey.startsWith("YOUR_");
+
+      try {
+        if (hasWeb3Key) {
+          await fetch("https://api.web3forms.com/submit", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json"
+            },
+            body: JSON.stringify({
+              access_key: cfg.web3formsAccessKey.trim(),
+              subject,
+              from_name: "Mahesh's Movie World",
+              to: cfg.recipientEmail,
+              movie_name: details.movieName,
+              language: details.language || "-",
+              year: String(details.year || "-"),
+              genre: details.genre || "-",
+              rating_or_votes: isVote ? `${details.votes} Votes` : `${details.rating}/5`,
+              suggested_by: details.suggestorName,
+              contact: details.suggestorContact,
+              message: messageBody
+            })
+          });
+        } else if (cfg.useFormSubmitFallback) {
+          await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(cfg.recipientEmail)}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json"
+            },
+            body: JSON.stringify({
+              _subject: subject,
+              _template: "table",
+              _captcha: "false",
+              Movie: details.movieName,
+              Language: details.language || "-",
+              Year: String(details.year || "-"),
+              Genre: details.genre || "-",
+              Rating_Or_Votes: isVote ? `${details.votes} Votes` : `${details.rating}/5`,
+              Suggested_By: details.suggestorName,
+              Contact: details.suggestorContact,
+              Submitted_At: details.submittedAt
+            })
+          });
+        }
+      } catch (err) {
+        console.warn("Email notification request could not be completed:", err);
       }
     }
 
@@ -2903,7 +2989,7 @@
 
     function closeSuggestMovieModal() {
       setSuggestUrlParam(false);
-      closeSuggestMovieModal();
+      document.getElementById("suggest-movie-modal").classList.add("hidden");
     }
 
     function openTrackingTableModal(tabName = "suggestions") {
@@ -3161,6 +3247,18 @@
             saveSuggestionsLog();
             renderAll();
           }
+
+          sendSuggestionEmailNotification({
+            type: "vote",
+            movieName: movie.name,
+            language: movie.language || "-",
+            year: movie.year || "-",
+            genre: movie.genre || "-",
+            votes: nextVotes,
+            suggestorName: name,
+            suggestorContact: contact,
+            submittedAt: submittedStr
+          });
 
           document.getElementById("vote-form-step").classList.add("hidden");
           document.getElementById("vote-thanks-step").classList.remove("hidden");
@@ -3712,6 +3810,18 @@
             saveSuggestionsLog();
             renderAll();
           }
+
+          sendSuggestionEmailNotification({
+            type: "suggestion",
+            movieName: name,
+            language,
+            year,
+            genre,
+            rating,
+            suggestorName,
+            suggestorContact,
+            submittedAt: submittedStr
+          });
 
           closeSuggestMovieModal();
           resetAllSearchAndFilters();
