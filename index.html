@@ -1655,6 +1655,7 @@
     let selectedMusicFile = null;
     let selectedMusicDataUrl = "";
     let activeReviewAudio = null;
+    let pendingAudioUnlockCleanup = null;
 
     function isUnwatchedBucketMovie(movie) {
       return Boolean(movie && movie.whereToWatch === "BucketList");
@@ -1664,7 +1665,15 @@
       return Math.max(0, Number(movie.votes) || 0);
     }
 
+    function clearPendingAudioUnlock() {
+      if (typeof pendingAudioUnlockCleanup === "function") {
+        pendingAudioUnlockCleanup();
+        pendingAudioUnlockCleanup = null;
+      }
+    }
+
     function stopReviewAudio() {
+      clearPendingAudioUnlock();
       if (activeReviewAudio) {
         try {
           activeReviewAudio.pause();
@@ -2578,16 +2587,36 @@
           syncAudioUI();
         });
 
-        audio
-          .play()
-          .then(syncAudioUI)
-          .catch(() => {
+        const attemptPlay = () => {
+          if (!activeReviewAudio || activeReviewAudio !== audio) return Promise.resolve(false);
+          return audio
+            .play()
+            .then(() => {
+              clearPendingAudioUnlock();
+              syncAudioUI();
+              return true;
+            })
+            .catch(() => false);
+        };
+
+        attemptPlay().then((started) => {
+          if (!started && activeReviewAudio === audio) {
             if (toggleBtn) {
               toggleBtn.textContent = "Play ▶";
-              statusText.textContent = "Tap Play to start theme music";
+              statusText.textContent = "Click anywhere or tap Play to start theme music";
               pulseDot.classList.remove("animate-ping");
             }
-          });
+            const onFirstGesture = () => {
+              attemptPlay();
+            };
+            document.addEventListener("pointerdown", onFirstGesture, { once: true, capture: true });
+            document.addEventListener("keydown", onFirstGesture, { once: true, capture: true });
+            pendingAudioUnlockCleanup = () => {
+              document.removeEventListener("pointerdown", onFirstGesture, { capture: true });
+              document.removeEventListener("keydown", onFirstGesture, { capture: true });
+            };
+          }
+        });
       }
     }
 
