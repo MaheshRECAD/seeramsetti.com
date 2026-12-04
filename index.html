@@ -535,13 +535,23 @@
           >
             Search &amp; Filter
           </button>
-          <button
-            id="hero-suggest-trigger"
-            type="button"
-            class="px-5 py-2.5 rounded-xl bg-purple-500/25 hover:bg-purple-500/40 border border-purple-400/40 text-purple-200 hover:text-white font-semibold text-sm transition shadow-lg shadow-purple-500/10 cursor-pointer"
-          >
-            + Suggest a Movie
-          </button>
+          <div class="inline-flex items-center rounded-xl overflow-hidden border border-purple-400/40 shadow-lg shadow-purple-500/10">
+            <button
+              id="hero-suggest-trigger"
+              type="button"
+              class="px-5 py-2.5 bg-purple-500/25 hover:bg-purple-500/40 text-purple-200 hover:text-white font-semibold text-sm transition cursor-pointer"
+            >
+              + Suggest a Movie
+            </button>
+            <button
+              type="button"
+              data-copy-suggest-link="true"
+              title="Copy Direct Link to Suggest a Movie Window"
+              class="px-3 py-2.5 bg-purple-500/35 hover:bg-amber-500 border-l border-purple-400/30 text-amber-300 hover:text-black text-sm font-bold transition cursor-pointer"
+            >
+              🔗
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -686,13 +696,23 @@
           <p class="text-xs sm:text-sm text-gray-400 mt-1">Unwatched bucket-list movies — search for one or click <span class="text-amber-300 font-semibold">&lt;add your vote of suggestion&gt;</span> to back it.</p>
         </div>
 
-        <button
-          id="bucket-suggest-btn"
-          type="button"
-          class="px-4 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/40 text-purple-200 hover:text-white text-xs font-bold transition cursor-pointer"
-        >
-          + Suggest a New Movie to Mahesh
-        </button>
+        <div class="inline-flex items-center rounded-xl overflow-hidden border border-purple-400/40">
+          <button
+            id="bucket-suggest-btn"
+            type="button"
+            class="px-4 py-2 bg-purple-500/20 hover:bg-purple-500/35 text-purple-200 hover:text-white text-xs font-bold transition cursor-pointer"
+          >
+            + Suggest a New Movie to Mahesh
+          </button>
+          <button
+            type="button"
+            data-copy-suggest-link="true"
+            title="Copy Direct Link to Suggest a Movie Window"
+            class="px-3 py-2 bg-purple-500/30 hover:bg-amber-500 border-l border-purple-400/30 text-amber-300 hover:text-black text-xs font-bold transition cursor-pointer"
+          >
+            🔗
+          </button>
+        </div>
       </div>
 
       <div id="bucket-list-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
@@ -1181,8 +1201,19 @@
         ✕
       </button>
 
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/30 text-purple-300 text-xs font-semibold mb-3">
-        <span>🎬 Audience Recommendation</span>
+      <div class="flex flex-wrap items-center gap-2 mb-3 pr-10">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/30 text-purple-300 text-xs font-semibold">
+          <span>🎬 Audience Recommendation</span>
+        </div>
+        <button
+          id="copy-suggest-link-btn"
+          type="button"
+          title="Copy Direct Link to Suggest a Movie Window"
+          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500 border border-amber-400/35 text-amber-300 hover:text-black text-xs font-bold transition cursor-pointer"
+        >
+          <span>🔗</span>
+          <span>Copy Link</span>
+        </button>
       </div>
       <h3 class="text-2xl font-bold text-white">Suggest a Movie to Mahesh</h3>
       <p class="text-xs text-gray-400 mt-1">Recommend a movie or web-series you think I should watch next. It will be added straight to my Bucket List!</p>
@@ -1567,7 +1598,7 @@
             isCloudConnected = true;
             updateSyncStatusUI();
             renderAll();
-            if (!activeDetailMovieId) openSharedReviewFromUrl();
+            if (!activeDetailMovieId && document.getElementById("suggest-movie-modal").classList.contains("hidden")) openSharedReviewFromUrl();
           },
           (err) => {
             console.warn("Firestore listener error, staying on local data:", err);
@@ -2427,10 +2458,33 @@
       }
     }
 
+    async function copySuggestWindowLink(prefillName = "") {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("review");
+      url.searchParams.set("suggest", prefillName ? prefillName : "1");
+      const shareUrl = url.toString();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(shareUrl);
+        } else {
+          const temp = document.createElement("input");
+          temp.value = shareUrl;
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand("copy");
+          document.body.removeChild(temp);
+        }
+        showToast("Copied direct link to Suggest a Movie window!", "🔗");
+      } catch (err) {
+        showToast("Could not copy link automatically.", "!");
+      }
+    }
+
     function setReviewUrlParam(movieId) {
       try {
         const url = new URL(window.location.href);
         if (movieId) {
+          url.searchParams.delete("suggest");
           url.searchParams.set("review", movieId);
         } else {
           url.searchParams.delete("review");
@@ -2439,9 +2493,28 @@
       } catch (e) {}
     }
 
+    function setSuggestUrlParam(isOpen, prefillName = "") {
+      try {
+        const url = new URL(window.location.href);
+        if (isOpen) {
+          url.searchParams.delete("review");
+          url.searchParams.set("suggest", prefillName ? prefillName : "1");
+        } else {
+          url.searchParams.delete("suggest");
+        }
+        window.history.replaceState({}, "", url.toString());
+      } catch (e) {}
+    }
+
     function openSharedReviewFromUrl() {
       try {
         const params = new URLSearchParams(window.location.search);
+        const suggestParam = params.get("suggest");
+        if (suggestParam !== null) {
+          const prefill = suggestParam === "1" || suggestParam === "true" ? "" : suggestParam;
+          openSuggestMovieModal(prefill);
+          return true;
+        }
         const sharedId = params.get("review");
         if (!sharedId) return false;
         const found = movies.find((m) => m.id === sharedId);
@@ -2823,8 +2896,14 @@
       if (prefillName) {
         document.getElementById("suggest-name").value = prefillName;
       }
+      setSuggestUrlParam(true, prefillName);
       modal.classList.remove("hidden");
       setTimeout(() => document.getElementById("suggest-name").focus(), 50);
+    }
+
+    function closeSuggestMovieModal() {
+      setSuggestUrlParam(false);
+      closeSuggestMovieModal();
     }
 
     function openTrackingTableModal(tabName = "suggestions") {
@@ -3007,6 +3086,12 @@
 
       // Delegated Click Handler: Copy Link vs Vote Button vs Movie Detail Card
       document.body.addEventListener("click", (e) => {
+        const copySuggestBtn = e.target.closest("[data-copy-suggest-link]");
+        if (copySuggestBtn) {
+          e.stopPropagation();
+          copySuggestWindowLink("");
+          return;
+        }
         const copyBtn = e.target.closest(".copy-review-link-btn");
         if (copyBtn) {
           e.stopPropagation();
@@ -3628,7 +3713,7 @@
             renderAll();
           }
 
-          document.getElementById("suggest-movie-modal").classList.add("hidden");
+          closeSuggestMovieModal();
           resetAllSearchAndFilters();
           closeHeaderSearch();
           showToast("Thanks for the suggestion! It will be added to my bucket list and will be watched soon.", "🎬");
@@ -3646,12 +3731,17 @@
         }
       });
 
-      // Suggest Modal & Tracking Table Modal Close / Tab Switch Controls
-      document.getElementById("close-suggest-modal").addEventListener("click", () => {
-        document.getElementById("suggest-movie-modal").classList.add("hidden");
+      // Suggest Modal Copy Link, Close & Tracking Table Modal Controls
+      document.getElementById("copy-suggest-link-btn").addEventListener("click", () => {
+        const currentName = document.getElementById("suggest-name").value.trim();
+        copySuggestWindowLink(currentName);
       });
-      document.getElementById("cancel-suggest-btn").addEventListener("click", () => {
-        document.getElementById("suggest-movie-modal").classList.add("hidden");
+      document.getElementById("close-suggest-modal").addEventListener("click", closeSuggestMovieModal);
+      document.getElementById("cancel-suggest-btn").addEventListener("click", closeSuggestMovieModal);
+      document.getElementById("suggest-movie-modal").addEventListener("click", (e) => {
+        if (e.target.id === "suggest-movie-modal") {
+          closeSuggestMovieModal();
+        }
       });
       document.getElementById("close-tracking-modal").addEventListener("click", () => {
         document.getElementById("tracking-table-modal").classList.add("hidden");
